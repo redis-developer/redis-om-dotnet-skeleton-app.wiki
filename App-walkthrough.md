@@ -1,5 +1,3 @@
-## How it works
-
 ### Dependency Inject the RedisConnectionProvider
 
 In Program.cs, we pull the connection string out of the configuration and inject a new `RedisConnectionProvider` into the service container:
