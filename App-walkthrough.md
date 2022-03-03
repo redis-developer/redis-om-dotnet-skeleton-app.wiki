@@ -23,12 +23,17 @@ We add the Person prefix to override the default prefix of the type, which would
 We'll add a few fields to our `Person` class to make it searchable. Anything that we want to do a general equality, or range search on we'll mark with `Indexed`, any string fields we want to do a full text search on we'll mark with `Searchable`
 
 ```csharp
-[RedisIdField] [Indexed]public string? Id { get; set; }
-[Indexed] public string FirstName { get; set; }
-[Indexed] public string LastName { get; set; }
-[Indexed] public int Age { get; set; }
-[Searchable] public string PersonalStatement { get; set; }
-[Indexed] public GeoLoc HomeLoc { get; set; }
+public class Person
+{
+   [RedisIdField] [Indexed]public string? Id { get; set; }
+   [Indexed] public string FirstName { get; set; }
+   [Indexed] public string LastName { get; set; }
+   [Indexed] public int Age { get; set; }
+   [Searchable] public string PersonalStatement { get; set; }
+   [Indexed] public GeoLoc HomeLoc { get; set; }
+   [Indexed] public string[] Skills { get; set; } = Array.Empty<string>();
+   [Indexed(CascadeDepth = 1)] public Address? Address { get; set; }
+}
 ```
 
 ### Build the API controller
@@ -96,7 +101,7 @@ public IList<Person> FilterByName([FromQuery] string firstName, [FromQuery] stri
 
 #### Filter by Location 
 
-And a method to filter by location:
+And a method to filter by a location:
 
 ```csharp
 [HttpGet("filterGeo")]
@@ -106,9 +111,26 @@ public IList<Person> FilterByGeo([FromQuery] double lon, [FromQuery] double lat,
 }
 ```
 
+#### Filter by an array containing member
+
+If you index an array or list of strings, you can query all the records containing a particular member using the `Contains` method:
+
+```csharp
+/// <summary>
+/// retrieves people who have a given skill
+/// </summary>
+/// <param name="skill"></param>
+/// <returns></returns>
+[HttpGet("skill")]
+public IList<Person> FilterBySkill([FromQuery] string skill)
+{
+   return _people.Where(x => x.Skills.Contains(skill)).ToList();
+}
+```
+
 #### Full Text Search
 
-We'll also add a route that will let us do full text search on our `PersonalStatement` property in the `Person` class. Matching against a full-text search is as easy as doing a comparison: `==`
+We'll also add a route that will let us do full-text search on our `PersonalStatement` property in the `Person` class. Matching against a full-text search is as easy as doing a comparison: `==`
 
 ```csharp
 [HttpGet("fullText")]
